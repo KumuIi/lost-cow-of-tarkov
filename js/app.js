@@ -20,7 +20,7 @@ const json = async f => { const r = await fetch(f, { cache: 'no-cache' }); if (!
 const wiki = q => /^https:/.test(q.wiki || '') ? el('a', { href: q.wiki, target: '_blank', rel: 'noopener', textContent: 'Wiki' }) : null;
 
 let maps = [], quests = [], byId = {}, items = {}, meta = {}, links = { next: {}, size: {} };
-let cur, floor = 0, show = { pmc: true, scav: false }, view = ['raid', 'keep', 'done'].includes(pref.get('tqm-view')) ? pref.get('tqm-view') : 'all', keepNow = false, skip = [];
+let cur, floor = 0, show = { pmc: true, scav: false, spawn: false }, mySpawn = -1, view = ['raid', 'keep', 'done'].includes(pref.get('tqm-view')) ? pref.get('tqm-view') : 'all', keepNow = false, skip = [];
 let st = {};
 const store = createStore({ onChange: () => { own(); render(); }, onStatus: s => { st = s; status(); } });
 const Q = () => store.data.quests;
@@ -39,7 +39,7 @@ function frame() {
 }
 function far() { $('map').classList.toggle('far', lm.getZoom() < fit + .75); }
 async function showMap(id) {
-  cur = maps.find(m => m.id == id) || maps[0]; floor = 0; pref.set('tqm-map', cur.id);
+  cur = maps.find(m => m.id == id) || maps[0]; floor = 0; mySpawn = -1; pref.set('tqm-map', cur.id);
   const my = ++token; $('sel').value = cur.id;
   if (overlay) { overlay.remove(); overlay = null; }
   frame(); if (form && !form.steps.some(s => s.p)) form.map = cur.id; stopPlacing(); render(); drawForm();
@@ -47,7 +47,7 @@ async function showMap(id) {
     const r = await fetch(cur.file); if (!r.ok) throw 0;
     const s = new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement;
     if (my != token) return;
-    overlay = L.svgOverlay(document.importNode(s, true), [[-cur.h, 0], [0, cur.w]]).addTo(lm); paintFloor();
+    overlay = L.svgOverlay(document.importNode(s, true), [[-cur.h, 0], [0, cur.w]]).addTo(lm); overlay.bringToBack(); paintFloor();
   } catch { if (my == token) say('The map drawing did not load. Reload the page to try again.'); }
 }
 function paintFloor() {
@@ -135,7 +135,7 @@ function render() {
   drawMarkers(shown, num, color);
   const counts = cur.floors.map((_, i) => shown.reduce((a, q) => a + q.objs.filter(o => !o.opt && !isDone(q, o) && o.pts.some(p => p.m == cur.id && p.f == i)).length, 0));
   $('bar').replaceChildren(...(cur.floors.length > 1 ? cur.floors.map((f, i) => el('button', { 'data-k': 'fl' + i, textContent: f.name + (counts[i] ? ` (${counts[i]})` : ''), 'aria-pressed': i == floor, onclick() { floor = i; paintFloor(); render(); } })) : []),
-    ...[['pmc', 'PMC extracts'], ['scav', 'Scav extracts']].map(([k, t]) => el('button', { 'data-k': k, textContent: t, 'aria-pressed': show[k], onclick() { show[k] = !show[k]; render(); } })));
+    ...[['pmc', 'PMC extracts'], ['scav', 'Scav extracts'], ['spawn', 'PMC spawns']].map(([k, t]) => el('button', { 'data-k': k, textContent: t, 'aria-pressed': show[k], onclick() { show[k] = !show[k]; if (k == 'spawn') mySpawn = -1; render(); } })));
   const kids = full ? drawQuest(full, spot(full) ? num(full) : 0, color(full), group(full) != 3) : view == 'keep' ? drawKeep() : view == 'done' ? drawHistory() : [];
   if (view == 'raid' && !full) kids.push(...drawRaid(qs, planned));
   if ((view == 'all' || view == 'raid') && !full) {
@@ -223,6 +223,7 @@ function drawMarkers(shown, num, color) {
     const d = el('div', { className: 'ext', textContent: e.n }); d.style.setProperty('--e', e.f == 'pmc' ? '#7dff8a' : e.f == 'scav' ? '#ffb35c' : '#8fd8ff');
     L.marker(ll(e.p), { icon: icon(d), interactive: false, keyboard: false }).addTo(deco);
   }
+  drawSpawns();
   const used = [];
   for (const q of shown) for (const o of q.objs) for (const p of isDone(q, o) ? [] : o.pts) {
     if (p.m != cur.id) continue;
@@ -233,6 +234,28 @@ function drawMarkers(shown, num, color) {
     const mk = L.marker(ll(p.p), { icon: L.divIcon({ className: '', html: d, iconSize: [32, 32], iconAnchor: [16 - n * 20, 16] }), title: q.name + (o.opt ? ' (optional): ' : ': ') + o.d, riseOnHover: true, zIndexOffset: (on ? 500 : 0) - (o.opt ? 250 : 0) }).addTo(pins);
     mk.bindPopup(() => popup(q, o, p), { maxWidth: 290, minWidth: 210, autoPanPaddingTopLeft: [56, 12] }); (pinOf[o.id] ??= []).push(mk);
   }
+}
+function showNear() {
+  const me = cur.spawns[mySpawn], by = [...cur.spawns].sort((a, b) => Math.hypot(a.p[0] - me.p[0], a.p[1] - me.p[1]) - Math.hypot(b.p[0] - me.p[0], b.p[1] - me.p[1]));
+  lm.fitBounds(L.latLngBounds(by.slice(0, NEAR + 1).map(s => ll(s.p))).pad(.25), { maxZoom: fit + 2, paddingTopLeft: [40, 100], paddingBottomRight: [40, 100] });
+}
+// PMC spawn areas. Press the one you spawned at to see how far away the closest others are.
+const NEAR = 5;
+function drawSpawns() {
+  const info = $('spawninfo'), list = cur.spawns || [], me = list[mySpawn]; info.hidden = !show.spawn;
+  if (!show.spawn) return;
+  const far = s => Math.hypot(s.p[0] - me.p[0], s.p[1] - me.p[1]) * cur.u;
+  const near = me ? list.map((s, i) => ({ i, d: far(s) })).filter(x => x.i != mySpawn).sort((a, b) => a.d - b.d).slice(0, NEAR) : [];
+  const metres = d => Math.max(5, Math.round(d / 5) * 5) + ' m';
+  list.forEach((s, i) => {
+    const n = near.find(x => x.i == i), you = i == mySpawn;
+    if (n) L.polyline([ll(me.p), ll(s.p)], { color: '#ff5d5d', weight: 2, opacity: .7, dashArray: '5 6', interactive: false }).addTo(deco);
+    const d = el('div', { className: 'spawn' + (you ? ' you' : n ? ' near' : me ? ' rest' : ''), textContent: you ? 'You' : n ? metres(n.d) : '' });
+    L.marker(ll(s.p), { icon: icon(d), title: you ? 'Your spawn' : 'PMC spawn' + (n ? ', ' + metres(n.d) + ' away' : ''), zIndexOffset: you || n ? 700 : -100 }).on('click', () => { mySpawn = you ? -1 : i; render(); if (mySpawn >= 0) showNear(); }).addTo(deco);
+  });
+  const total = `${cur.name} has ${plural(list.length, 'spawn area')}` + (/^(\d+)-\1$/.test(cur.players) ? ` for ${cur.players.split('-')[0]} players.` : ` for ${cur.players.replace('-', ' to ')} players.`);
+  info.replaceChildren(el('span', {}, me ? near.length ? 'These are the closest spawns. Each can be empty or taken.' : 'No other spawns on this map.' : total + ' Press the one you spawned at.'),
+    ...(me ? [el('button', { 'data-k': 'spawnclear', textContent: 'Clear', onclick() { mySpawn = -1; render(); } })] : []));
 }
 function focusPin(o, pt) {
   if (pt.f != floor) { floor = pt.f; paintFloor(); render(); }

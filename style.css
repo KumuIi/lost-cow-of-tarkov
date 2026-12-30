@@ -74,6 +74,9 @@ dialog::backdrop{background:#041012c0}
 #map.placing{cursor:crosshair}#map.placing .leaflet-marker-pane,#map.placing .leaflet-popup-pane{pointer-events:none}#map.placing .leaflet-marker-pane *{pointer-events:none!important}
 #bar{position:absolute;z-index:900;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100% - 70px)}
 #bar button{background:var(--bg);box-shadow:0 2px 8px #0006}#bar.away{visibility:hidden}
+#spawninfo{position:absolute;z-index:890;left:12px;bottom:34px;max-width:min(420px,calc(100% - 24px));background:var(--deep);border-radius:8px;padding:8px 8px 8px 14px;box-shadow:0 6px 24px #0009;display:flex;align-items:center;gap:12px;font-size:15px}#spawninfo:not(:has(button)){padding-right:14px}#spawninfo button{min-height:36px;padding:0 12px;flex:none}
+.spawn{width:16px;height:16px;border-radius:4px;background:#ff5d5d;border:2px solid #0b1a1c;box-shadow:0 0 0 2px #ffd9d9;transform:translate(-50%,-50%);cursor:pointer}
+.spawn.near,.spawn.you{width:max-content;height:auto;padding:2px 8px;border-radius:6px;font:700 16px "Barlow Condensed",sans-serif;color:#0b1a1c;white-space:nowrap}.spawn.near{background:#ff8f8f}.spawn.you{background:#fff;box-shadow:0 0 0 3px #ff5d5d}.spawn.rest{opacity:.4}
 #toast{position:absolute;z-index:900;left:50%;bottom:34px;transform:translateX(-50%);background:var(--deep);border-radius:8px;padding:6px 6px 6px 16px;box-shadow:0 6px 24px #0009;width:max-content;max-width:calc(100% - 24px)}
 #toast div{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:3px 0}#toast button{flex:none}
 .pin{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--c);color:#0b1a1c;border:3px solid #fff;box-shadow:0 0 0 2px #0b1a1c,0 3px 8px #000a;font:700 17px "Barlow Condensed",sans-serif}

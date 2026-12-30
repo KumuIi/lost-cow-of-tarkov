@@ -12,6 +12,7 @@ A quest map and raid planner for Escape from Tarkov. Add your quests by name or 
 - **The whole quest at once**: open a quest to see all its steps on every map, what to hand in and what it opens
 - **Raid suggestions**: which quests fit together on one map, how close their markers are, and what they open next
 - **My raid**: pick a few quests, see only those, and get one packing list with counts
+- **PMC spawns**: press the one you spawned at to see how far away the closest others are
 - **Don't sell**: found-in-raid items your unfinished quests still need, from rare to common
 - **History**: finished quests leave the list and can be put back
 - **Own quests**: add your own steps and markers for quests the database doesn't have
@@ -58,6 +59,7 @@ On GitHub, `.github/workflows/site.yml` refreshes the data every day and publish
 - The Lab, The Labyrinth and Icebreaker have no usable map drawing yet
 - Event quests are often missing from the database
 - Raid suggestions use straight-line distances. They don't know about walls, bosses, spawns or trader levels
+- Which PMC spawns are taken or blocked in a raid isn't publicly known, so the map only shows how close they are
 - Only some quests list what they need first, so "opens next" is not complete
 - "Don't sell" is sorted by the normal PvP flea market price, as a stand-in for rarity
 

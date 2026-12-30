@@ -4,6 +4,7 @@
 // Drawings and bounds belong together, so they are only ever updated as a pair.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnAreas, isPmcSpawn } from './spawns.mjs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,7 +88,11 @@ const defs = JSON.parse(fs.readFileSync(defsFile, 'utf8'));
 const [mapData, mapText] = [await api('regular/maps'), await api('regular/maps_en')];
 const allMaps = Object.values(mapData.maps), slug = {}, maps = {};
 for (const m of allMaps) slug[m.id] = ALIAS[m.normalizedName] || m.normalizedName;
-for (const d of defs) maps[d.id] = makeMap(d, mapText[allMaps.find(x => x.normalizedName == d.id).name]);
+for (const d of defs) {
+  const src = allMaps.find(x => x.normalizedName == d.id), x = maps[d.id] = makeMap(d, mapText[src.name]);
+  x.m.players = src.players;
+  x.m.spawns = spawnAreas((src.spawns || []).filter(isPmcSpawn).map(s => s.position)).map(s => ({ p: x.pt(s.x, s.z), f: x.floor(s) }));
+}
 const seen = new Set;
 for (const m of allMaps) {
   const d = maps[slug[m.id]];
