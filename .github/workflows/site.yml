@@ -1,0 +1,35 @@
+# Refreshes the quest data every day and puts the page on GitHub Pages.
+# Needs: Settings > Pages > Source: GitHub Actions
+name: Update data and site
+on:
+  schedule: [{ cron: '17 5 * * *' }]
+  workflow_dispatch:
+  push: { branches: [main] }
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: site, cancel-in-progress: false }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Refresh quest data
+        if: github.event_name != 'push'
+        run: npm run data
+      - run: npm test
+      - name: Save new data
+        if: github.event_name != 'push'
+        run: |
+          git add data
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update quest data"
+          git push
+      - name: Collect the page's files
+        run: mkdir _site && cp -r index.html style.css js data maps _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v5

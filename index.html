@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lost Cow of Tarkov</title>
+<meta name="claude:search" content="Lost Cow of Tarkov, an interactive Escape from Tarkov quest map and raid planner. Add quests or import them from the game's log files, and every objective shows as a numbered marker on one map with floors, extracts, keys and items. Plan a raid with a few quests, get raid suggestions, keep a history of finished quests and see which found-in-raid items not to sell, sorted by rarity. Dark teal map view with a quest list beside it.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<aside id="side">
+  <div id="head"><h1>Lost Cow of Tarkov<small>Quest map and raid planner</small></h1><button id="panelbtn">Save &amp; import</button></div>
+  <div class="two">
+    <div><label for="sel">Map</label><select id="sel"></select></div>
+    <div><label for="mode">Game mode</label><select id="mode"></select></div>
+  </div>
+  <div id="view" role="group" aria-label="What to show">
+    <button data-v="all">Quests</button><button data-v="raid">My raid</button><button data-v="keep">Don't sell</button><button data-v="done">History</button>
+  </div>
+  <p id="msg" role="status">Loading quests…</p>
+  <div id="addbox">
+    <div id="add"><label for="q">Add quests</label><input id="q" autocomplete="off" placeholder="Name, or several with commas"><div id="hits"></div></div>
+    <div class="row"><button id="fromgame">Import from the game</button><button id="ownbtn">Own quest</button></div>
+  </div>
+  <div id="form"></div>
+  <div id="keepbox" hidden>
+    <label for="kq">Can I sell this?</label><input id="kq" autocomplete="off" placeholder="Type an item name">
+    <div class="row"><button id="kall">All quests left</button><button id="know">Only my current quests</button></div>
+  </div>
+  <div id="list"></div>
+</aside>
+<main id="stage"><div id="map"></div><div id="bar"></div><div id="toast" role="status" hidden></div></main>
+
+<dialog id="panel" aria-labelledby="ph">
+  <div class="dh"><h2 id="ph">Save &amp; import</h2><button class="close" aria-label="Close">×</button></div>
+  <h3>Where your progress is saved</h3>
+  <p id="where"></p>
+  <div class="row"><button id="bdown">Download backup</button><button id="bcopy">Copy backup code</button><button id="bfile" hidden>Save to a file automatically</button></div>
+  <p id="bnote" role="status"></p>
+  <label for="bcode">Restore a backup</label>
+  <textarea id="bcode" rows="2" placeholder="Paste a backup code here"></textarea>
+  <div class="row"><button id="brestore">Restore from code</button><label class="btn" for="bpick">Restore from file</label><input id="bpick" type="file" accept=".json,application/json"></div>
+  <h3>Import quests from the game</h3>
+  <p>Choose the <b>Logs</b> folder inside your Tarkov folder. It fills in your active quests and moves finished ones to History. The files are read in your browser and are not uploaded.</p>
+  <div class="row"><label class="btn main" for="logpick">Choose Logs folder</label><input id="logpick" type="file" webkitdirectory multiple><button id="loglive" hidden>Keep in sync while open</button></div>
+  <p id="lognote" role="status"></p>
+  <small id="built"></small>
+</dialog>
+<dialog id="review" aria-labelledby="rh">
+  <div class="dh"><h2 id="rh">Quests found in your game</h2><button class="close" aria-label="Close">×</button></div>
+  <div id="found"></div>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body></html>
